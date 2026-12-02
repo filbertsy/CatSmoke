@@ -24,17 +24,19 @@ local function Fetch(Module, ...)
     return result
 end
 
--- Load dependencies in order
+-- 1. Load Services first
 local Services = Fetch("services.lua")
-if not Services then
-    warn("[catsmoke] Services failed to load.")
-    return
-end
 
-local Entity = Fetch("entity.lua", Services)
+-- 2. Load Entity, passing Services
+local Entity = Services and Fetch("entity.lua", Services)
+
+-- 3. Load UI
 local UI = Fetch("ui.lua")
 
-if not (Entity and UI and UI.Tabs and UI.Tabs.Main) then
+-- 4. Load Disabler, passing Services and Entity
+local Disabler = (Services and Entity) and Fetch("disabler.lua", Services, Entity)
+
+if not (Services and Entity and UI) then
     warn("[catsmoke] Failed to load core modules. Check warnings above.")
     return
 end
@@ -42,27 +44,32 @@ end
 print("[catsmoke] Base loaded. Building features...")
 
 -- Feature: Speed
-local SpeedToggle = UI.Tabs.Main:AddToggle("Speed", {
-    Title = "Speed",
-    Default = false
-})
-local SpeedSlider = UI.Tabs.Main:AddSlider("SpeedVal", {
-    Title = "Walk Speed",
-    Default = 16,
-    Min = 16,
-    Max = 100,
-    Rounding = 0
-})
+local SpeedToggle = UI.Tabs.Main:AddToggle("Speed", { Title = "Speed", Default = false })
+local SpeedSlider = UI.Tabs.Main:AddSlider("SpeedVal", { Title = "Walk Speed", Default = 16, Min = 16, Max = 100, Rounding = 0 })
 
-Services.RunService.RenderStepped:Connect(function()
-    if not Entity.Alive or not Entity.Humanoid then
-        return
+-- Feature: AC Disabler
+local DisablerToggle = UI.Tabs.Main:AddToggle("Disabler", { Title = "AC Disabler", Default = false })
+DisablerToggle:OnChanged(function(Value)
+    if Disabler then
+        if Value then
+            Disabler:Enable()
+        else
+            Disabler:Disable()
+        end
     end
+end)
 
+-- Apply speed every frame
+Services.RunService.RenderStepped:Connect(function()
+    -- Safely check if Entity and Humanoid exist before modifying
+    if not Entity or not Entity.Alive or not Entity.Humanoid then return end
+    
     if SpeedToggle.Value then
         Entity.Humanoid.WalkSpeed = SpeedSlider.Value
-    elseif Entity.Humanoid.WalkSpeed ~= 16 then
-        Entity.Humanoid.WalkSpeed = 16
+    else
+        if Entity.Humanoid.WalkSpeed ~= 16 then
+            Entity.Humanoid.WalkSpeed = 16
+        end
     end
 end)
 
