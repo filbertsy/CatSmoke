@@ -3,10 +3,10 @@ local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/
 
 local Window = Fluent:CreateWindow({
     Title = "catsmoke",
-    SubTitle = "v0.1",
+    SubTitle = "v0.4.0",
     TabWidth = 160,
     Size = UDim2.fromOffset(580, 460),
-    Acrylic = false, -- Turn off blur for iPad performance
+    Acrylic = false,
     Theme = "Dark",
     MinimizeKey = Enum.KeyCode.RightShift
 })
