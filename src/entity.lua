@@ -1,35 +1,39 @@
--- CatSmoke local-player state tracker
-local Services = ...
+-- catsmoke entity tracker
+-- Services is passed in by main.lua
+return function(Services)
+    local Entity = {
+        Alive = false,
+        Character = nil,
+        RootPart = nil,
+        Humanoid = nil,
+    }
 
-local Entity = {
-    Alive = false,
-    Character = nil,
-    RootPart = nil,
-    Humanoid = nil,
-}
+    local function UpdateCharacter(Character)
+        local Char = Character or Services.LocalPlayer.Character
+        if not Char then
+            Entity.Alive = false
+            Entity.Character = nil
+            Entity.RootPart = nil
+            Entity.Humanoid = nil
+            return
+        end
 
-local function UpdateCharacter(Character)
-    Character = Character or Services.LocalPlayer.Character
+        Entity.Character = Char
+        Entity.RootPart = Char:FindFirstChild("HumanoidRootPart")
+        Entity.Humanoid = Char:FindFirstChildOfClass("Humanoid")
+        Entity.Alive = Entity.RootPart ~= nil
+            and Entity.Humanoid ~= nil
+            and Entity.Humanoid.Health > 0
+    end
 
-    Entity.Character = Character
-    Entity.RootPart = Character and Character:FindFirstChild("HumanoidRootPart") or nil
-    Entity.Humanoid = Character and Character:FindFirstChildOfClass("Humanoid") or nil
-    Entity.Alive = Entity.RootPart ~= nil
-        and Entity.Humanoid ~= nil
-        and Entity.Humanoid.Health > 0
+    Services.LocalPlayer.CharacterAdded:Connect(UpdateCharacter)
+    Services.LocalPlayer.CharacterRemoving:Connect(function()
+        Entity.Alive = false
+        Entity.Character = nil
+        Entity.RootPart = nil
+        Entity.Humanoid = nil
+    end)
+
+    UpdateCharacter()
+    return Entity
 end
-
-Services.LocalPlayer.CharacterAdded:Connect(function(Character)
-    UpdateCharacter(Character)
-end)
-
-Services.LocalPlayer.CharacterRemoving:Connect(function()
-    Entity.Alive = false
-    Entity.Character = nil
-    Entity.RootPart = nil
-    Entity.Humanoid = nil
-end)
-
-UpdateCharacter()
-
-return Entity
