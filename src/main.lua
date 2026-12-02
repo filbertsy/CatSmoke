@@ -14,10 +14,21 @@ local function Fetch(Module, ...)
         return nil
     end
 
+    -- Execute the module with provided arguments
     local ran, result = pcall(fn, ...)
     if not ran then
         warn("[catsmoke] Runtime failed: " .. Module .. " | " .. tostring(result))
         return nil
+    end
+
+    -- If the result is a function (factory), execute it to get the actual module
+    if type(result) == "function" then
+        local initRan, initResult = pcall(result)
+        if not initRan then
+            warn("[catsmoke] Init failed: " .. Module .. " | " .. tostring(initResult))
+            return nil
+        end
+        result = initResult
     end
 
     print("[catsmoke] Loaded: " .. Module)
@@ -61,7 +72,6 @@ end)
 
 -- Apply speed every frame
 Services.RunService.RenderStepped:Connect(function()
-    -- Safely check if Entity and Humanoid exist before modifying
     if not Entity or not Entity.Alive or not Entity.Humanoid then return end
     
     if SpeedToggle.Value then
