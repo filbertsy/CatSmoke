@@ -7,7 +7,6 @@ return function(Services, Entity)
 
     function Disabler:Enable()
         if self.Enabled then return end
-        self.Enabled = true
         
         local success, Data = pcall(function()
             return game:GetService("ReplicatedStorage"):WaitForChild("Data", 5)
@@ -17,6 +16,8 @@ return function(Services, Entity)
             warn("[catsmoke] Could not find Data controller (Are you in BedWars?)")
             return
         end
+        
+        self.Enabled = true -- Set enabled only after confirming Data exists
         
         local Controllers = Data:FindFirstChild("Controllers")
         if not Controllers then return end
@@ -29,19 +30,6 @@ return function(Services, Entity)
                     self.Originals.updateSpeed = WindWalker.updateSpeed
                     WindWalker.updateSpeed = function(self, speed)
                         self.currentSpeed = speed
-                    end
-                end
-            end)
-        end
-        
-        -- Disable block break rate checks
-        local BlockBreak = Controllers:FindFirstChild("BlockBreakController")
-        if BlockBreak then
-            pcall(function()
-                if BlockBreak.blockBreaker and BlockBreak.blockBreaker.setCooldown then
-                    self.Originals.setCooldown = BlockBreak.blockBreaker.setCooldown
-                    BlockBreak.blockBreaker.setCooldown = function(self, time)
-                        self.cooldown = 0
                     end
                 end
             end)
@@ -63,11 +51,6 @@ return function(Services, Entity)
             local WindWalker = Controllers:FindFirstChild("WindWalkerController")
             if WindWalker and self.Originals.updateSpeed then
                 WindWalker.updateSpeed = self.Originals.updateSpeed
-            end
-            
-            local BlockBreak = Controllers:FindFirstChild("BlockBreakController")
-            if BlockBreak and BlockBreak.blockBreaker and self.Originals.setCooldown then
-                BlockBreak.blockBreaker.setCooldown = self.Originals.setCooldown
             end
         end
         
